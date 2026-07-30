@@ -143,13 +143,14 @@ require __DIR__ . '/includes/header.php';
           <div class="space-y-3">
             <?php
             $faqs = [
-              ['q' => 'How do I get my ebook after paying?', 'a' => 'You receive a confirmation email with a secure link to your order page. Digital downloads appear there once payment is verified by our team. Always check spam and save that email for future access.'],
-              ['q' => 'Which payment methods do you accept?', 'a' => 'We use secure hosted checkout via Dodo Payments (card, wallet, and other methods supported at checkout depending on your region).'],
-              ['q' => 'How long until my payment shows as confirmed?', 'a' => 'Card and wallet payments are usually confirmed within minutes. Your order page and email from Dodo Payments will include download access once payment succeeds.'],
+              ['q' => 'Which payment methods do you accept?', 'a' => 'Pay once with Dodo Payments (card/wallet) for a single purchase, or subscribe with Remita Direct Debit for automatic renewals when that option is offered on the product. Availability depends on each title and which gateways are enabled.'],
+              ['q' => 'What is the difference between Pay once and Subscribe?', 'a' => 'Pay once (Dodo) is a one-time purchase — you get downloads after payment and buy again later if you want another period. Subscribe (Remita) sets up a bank Direct Debit mandate that renews automatically on the interval shown for that title. The two paths are separate; checkout never mixes Dodo into a Remita subscription.'],
+              ['q' => 'How do I get my ebook after paying?', 'a' => 'For one-time Dodo purchases, open your order page and use the Dodo download links (also emailed by Dodo). For Remita subscriptions, downloads appear on your subscription page after Remita confirms the debit.'],
+              ['q' => 'How long until my payment shows as confirmed?', 'a' => 'Dodo card payments usually confirm within minutes. Remita Direct Debit unlocks when Remita confirms the debit — refresh your subscription page shortly after OTP activation.'],
               ['q' => 'Can I share or resell my download?', 'a' => 'No. Downloads are licensed for your personal use only. Redistribution, resale, or public posting of files is prohibited. See our Terms & Conditions for details.'],
               ['q' => 'I haven’t received an email — what should I do?', 'a' => 'Verify the address you typed at checkout, check spam/junk folders, and add our domain to safe senders. If nothing arrives, contact us with your full name and approximate order time — we’ll trace it.'],
               ['q' => 'Do you offer refunds?', 'a' => 'Digital products may be refunded only where required by law or at our discretion (e.g. duplicate charge, verified non-delivery before access). Tell us what happened — we resolve issues case by case.'],
-              ['q' => 'Is my personal data secure?', 'a' => 'We collect only what we need to fulfil orders (name, email, order details). We never sell customer lists. More detail is in our Privacy Policy.']
+              ['q' => 'Is my personal data secure?', 'a' => 'We collect only what we need to fulfil orders (name, email, order details). Bank account numbers for Remita mandates are masked and encrypted. We never sell customer lists. More detail is in our Privacy Policy.']
             ];
             foreach ($faqs as $i => $f):
             ?>

@@ -9,98 +9,127 @@ if (count($cart['items']) === 0) {
     exit;
 }
 
+$methodsInfo = cart_available_payment_methods($pdo, $config, $cart);
+$availableMethods = $methodsInfo['methods'];
+$showMethodPicker = count($availableMethods) > 1;
+
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim((string)($_POST['customer_name'] ?? ''));
     $email = trim((string)($_POST['customer_email'] ?? ''));
+    $phone = trim((string)($_POST['customer_phone'] ?? ''));
+    $paymentMethod = strtolower(trim((string)($_POST['payment_method'] ?? '')));
+
+    if (count($availableMethods) === 1) {
+        $paymentMethod = $availableMethods[0];
+    }
 
     if ($name === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please provide a valid name and email.';
-    } elseif (!empty($cart['unpurchasable'])) {
-        $error = 'One or more items are not available for checkout yet. Please remove them or contact support.';
-    } elseif (dodo_api_key($config) === '') {
-        $error = 'Payment system is not configured. Please try again later.';
+    } elseif ($methodsInfo['error']) {
+        $error = (string)$methodsInfo['error'];
+    } elseif (!in_array($paymentMethod, $availableMethods, true)) {
+        $error = 'Please select a valid payment method.';
+    } elseif ($paymentMethod === 'remita' && $phone === '') {
+        $error = 'Phone number is required for Remita subscription.';
     } else {
-        $orderCode = strtoupper(bin2hex(random_bytes(4)));
-        $token = bin2hex(random_bytes(32));
+        if ($paymentMethod === 'dodo') {
+            // One-time Dodo path (unchanged product expectation)
+            $orderCode = strtoupper(bin2hex(random_bytes(4)));
+            $token = bin2hex(random_bytes(32));
+            $orderId = 0;
 
-        $pdo->beginTransaction();
-        try {
-            $stmt = $pdo->prepare(
-                "INSERT INTO orders (order_code, order_token, customer_name, customer_email, status, payment_provider, subtotal_cents, total_cents)
-                 VALUES (?, ?, ?, ?, 'pending_payment', 'dodo', ?, ?)"
-            );
-            $stmt->execute([$orderCode, $token, $name, $email, (int)$cart['subtotal_cents'], (int)$cart['subtotal_cents']]);
-            $orderId = (int)$pdo->lastInsertId();
-
-            $itemStmt = $pdo->prepare(
-                "INSERT INTO order_items (order_id, ebook_id, title_snapshot, price_cents_snapshot, qty) VALUES (?, ?, ?, ?, ?)"
-            );
-            $productCart = [];
-            foreach ($cart['items'] as $it) {
-                $itemStmt->execute([$orderId, (int)$it['id'], (string)$it['title'], (int)$it['price_cents'], (int)$it['qty']]);
-                $productCart[] = [
-                    'product_id' => (string)$it['dodo_product_id'],
-                    'quantity' => (int)$it['qty'],
-                ];
-            }
-            $pdo->commit();
-        } catch (Throwable $e) {
-            $pdo->rollBack();
-            $error = 'Could not create your order. Please try again.';
-        }
-
-        if ($error === '') {
+            $pdo->beginTransaction();
             try {
-                $base = dodo_return_base($config);
-                $returnUrl = $base . '/order/' . urlencode($token);
-                $cancelUrl = $base . '/checkout';
-
-                $session = dodo_create_checkout_session(
-                    $config,
-                    $productCart,
-                    $name,
-                    $email,
-                    $returnUrl,
-                    $cancelUrl,
-                    [
-                        'order_token' => $token,
-                        'order_id' => (string)$orderId,
-                        'order_code' => $orderCode,
-                    ]
+                $stmt = $pdo->prepare(
+                    "INSERT INTO orders (order_code, order_token, customer_name, customer_email, status, payment_provider, subtotal_cents, total_cents)
+                     VALUES (?, ?, ?, ?, 'pending_payment', 'dodo', ?, ?)"
                 );
+                $stmt->execute([$orderCode, $token, $name, $email, (int)$cart['subtotal_cents'], (int)$cart['subtotal_cents']]);
+                $orderId = (int)$pdo->lastInsertId();
 
-                $checkoutUrl = $session['checkout_url'] ?? '';
-                $sessionId = $session['session_id'] ?? '';
-
-                if ($checkoutUrl === '') {
-                    throw new RuntimeException('No checkout URL returned from Dodo');
+                $itemStmt = $pdo->prepare(
+                    "INSERT INTO order_items (order_id, ebook_id, title_snapshot, price_cents_snapshot, qty) VALUES (?, ?, ?, ?, ?)"
+                );
+                $productCart = [];
+                foreach ($cart['items'] as $it) {
+                    $itemStmt->execute([$orderId, (int)$it['id'], (string)$it['title'], (int)$it['price_cents'], (int)$it['qty']]);
+                    $productCart[] = [
+                        'product_id' => (string)$it['dodo_product_id'],
+                        'quantity' => (int)$it['qty'],
+                    ];
                 }
+                $pdo->commit();
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                $error = 'Could not create your order. Please try again.';
+            }
 
-                $pdo->prepare(
-                    'UPDATE orders SET dodo_checkout_session_id = ?, dodo_checkout_url = ? WHERE id = ?'
-                )->execute([$sessionId, $checkoutUrl, $orderId]);
+            if ($error === '') {
+                try {
+                    $base = dodo_return_base($config);
+                    $returnUrl = $base . '/order/' . urlencode($token);
+                    $cancelUrl = $base . '/checkout';
 
+                    $session = dodo_create_checkout_session(
+                        $config,
+                        $productCart,
+                        $name,
+                        $email,
+                        $returnUrl,
+                        $cancelUrl,
+                        [
+                            'order_token' => $token,
+                            'order_id' => (string)$orderId,
+                            'order_code' => $orderCode,
+                        ]
+                    );
+
+                    $checkoutUrl = $session['checkout_url'] ?? '';
+                    $sessionId = $session['session_id'] ?? '';
+                    if ($checkoutUrl === '') {
+                        throw new RuntimeException('No checkout URL returned from Dodo');
+                    }
+
+                    $pdo->prepare(
+                        'UPDATE orders SET dodo_checkout_session_id = ?, dodo_checkout_url = ? WHERE id = ?'
+                    )->execute([$sessionId, $checkoutUrl, $orderId]);
+
+                    cart_clear();
+                    header('Location: ' . $checkoutUrl);
+                    exit;
+                } catch (Throwable $e) {
+                    $errMsg = $e->getMessage();
+                    if (stripos($errMsg, 'Live payments not enabled') !== false) {
+                        $error = 'Checkout is temporarily unavailable while Dodo completes merchant activation.';
+                    } else {
+                        $error = 'Unable to start secure checkout. Please try again or contact support.';
+                    }
+                    dodo_log_webhook($config, 'checkout error order=' . $orderId . ' ' . $errMsg);
+                }
+            }
+        } else {
+            // Remita subscription path — full DD, no Dodo installment
+            try {
+                $created = subscription_create_from_cart($pdo, $config, $cart, $name, $email, $phone);
+                if (count($created) === 0) {
+                    throw new RuntimeException('Could not start subscription.');
+                }
+                $first = $created[0];
+                $_SESSION['remita_subscribe_ids'] = array_map(static fn($s) => (int)$s['id'], $created);
                 cart_clear();
-                header('Location: ' . $checkoutUrl);
+                header('Location: /subscribe/mandate?token=' . urlencode((string)$first['access_token']));
                 exit;
             } catch (Throwable $e) {
-                $errMsg = $e->getMessage();
-                if (stripos($errMsg, 'Live payments not enabled') !== false) {
-                    $error = 'Checkout is temporarily unavailable while Dodo completes merchant activation. '
-                        . 'Digital delivery is already configured — please contact support or try again after Dodo enables live payments.';
-                } elseif (stripos($errMsg, 'Unauthorized') !== false) {
-                    $error = 'Payment configuration error. Please contact support.';
-                } else {
-                    $error = 'Unable to start secure checkout. Please try again or contact support.';
-                }
-                dodo_log_webhook($config, 'checkout error order=' . $orderId . ' ' . $errMsg);
+                $error = $e->getMessage();
+                remita_log($config, 'checkout remita error: ' . $e->getMessage());
             }
         }
     }
 }
 
 $siteName = (string)($config['site']['name'] ?? 'Site');
+$defaultMethod = $availableMethods[0] ?? '';
 ?>
 <!DOCTYPE html>
 <html class="light" lang="en"><head>
@@ -219,16 +248,16 @@ $siteName = (string)($config['site']['name'] ?? 'Site');
     <div class="lg:col-span-7 flex flex-col gap-8">
       <div>
         <h1 class="font-headline-lg text-headline-lg text-on-surface mb-2">Secure Checkout</h1>
-        <p class="font-body-md text-on-surface-variant">You will complete payment on our secure hosted checkout. After payment, your digital downloads are delivered automatically by email and on your order page.</p>
+        <p class="font-body-md text-on-surface-variant">Pay once with Dodo for a single purchase, or subscribe with Remita Direct Debit for automatic renewals — depending on which methods are available for your cart.</p>
       </div>
 
       <?php if ($error !== ''): ?>
         <div class="p-4 rounded-lg bg-error-container text-on-error-container border border-error/20"><?= h($error) ?></div>
       <?php endif; ?>
 
-      <?php if (!empty($cart['unpurchasable'])): ?>
+      <?php if (count($availableMethods) === 0): ?>
         <div class="p-4 rounded-lg bg-error-container/50 text-on-error-container border border-error/20 text-sm">
-          Some items in your cart are not ready for purchase yet. Please remove them and try again.
+          <?= h((string)($methodsInfo['error'] ?? 'Payments are temporarily unavailable.')) ?>
         </div>
       <?php endif; ?>
 
@@ -243,19 +272,47 @@ $siteName = (string)($config['site']['name'] ?? 'Site');
             <label class="font-label-caps text-label-caps text-on-surface-variant">EMAIL</label>
             <input name="customer_email" class="w-full h-12 px-4 rounded border border-outline-variant focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" placeholder="you@example.com" type="email" required/>
           </div>
-        </div>
-
-        <div class="flex flex-col gap-4 p-8 bg-surface-container-lowest rounded-xl ambient-shadow border border-surface-variant/30">
-          <h2 class="font-headline-md text-headline-md mb-2">Payment</h2>
-          <div class="tonal-layer p-4 rounded-lg">
-            <div class="font-label-caps text-label-caps text-primary mb-2">SECURE CARD &amp; WALLET CHECKOUT</div>
-            <p class="text-on-surface-variant text-sm">Powered by Dodo Payments. You will be redirected to complete payment securely. Digital products are delivered instantly after payment is confirmed.</p>
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-caps text-label-caps text-on-surface-variant">PHONE (required for Remita subscribe)</label>
+            <input name="customer_phone" class="w-full h-12 px-4 rounded border border-outline-variant focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" placeholder="08012345678" type="tel"/>
           </div>
         </div>
 
-        <button class="w-full bg-primary-container text-on-primary py-5 rounded-lg font-headline-md hover:bg-primary hover:text-on-primary transition-all flex items-center justify-center gap-3 disabled:opacity-50" type="submit" <?= !empty($cart['unpurchasable']) ? 'disabled' : '' ?>>
+        <div class="flex flex-col gap-4 p-8 bg-surface-container-lowest rounded-xl ambient-shadow border border-surface-variant/30">
+          <h2 class="font-headline-md text-headline-md mb-2">Payment method</h2>
+          <?php if ($showMethodPicker): ?>
+            <label class="flex gap-3 p-4 rounded-lg border border-outline-variant cursor-pointer hover:bg-surface-container-low">
+              <input type="radio" name="payment_method" value="dodo" <?= $defaultMethod === 'dodo' ? 'checked' : '' ?> required/>
+              <span>
+                <span class="font-semibold block">Pay once — Dodo Payments</span>
+                <span class="text-sm text-on-surface-variant">One-time purchase. Digital delivery via Dodo. Buy again anytime.</span>
+              </span>
+            </label>
+            <label class="flex gap-3 p-4 rounded-lg border border-outline-variant cursor-pointer hover:bg-surface-container-low">
+              <input type="radio" name="payment_method" value="remita" <?= $defaultMethod === 'remita' ? 'checked' : '' ?>/>
+              <span>
+                <span class="font-semibold block">Subscribe — Remita Direct Debit</span>
+                <span class="text-sm text-on-surface-variant">Bank mandate + auto-renewal on the admin-set interval. First charge via Remita.</span>
+              </span>
+            </label>
+          <?php elseif (in_array('dodo', $availableMethods, true)): ?>
+            <input type="hidden" name="payment_method" value="dodo"/>
+            <div class="tonal-layer p-4 rounded-lg">
+              <div class="font-label-caps text-label-caps text-primary mb-2">SECURE CARD &amp; WALLET CHECKOUT</div>
+              <p class="text-on-surface-variant text-sm">Powered by Dodo Payments. One-time purchase — you will be redirected to complete payment securely.</p>
+            </div>
+          <?php elseif (in_array('remita', $availableMethods, true)): ?>
+            <input type="hidden" name="payment_method" value="remita"/>
+            <div class="tonal-layer p-4 rounded-lg">
+              <div class="font-label-caps text-label-caps text-primary mb-2">REMITA DIRECT DEBIT SUBSCRIPTION</div>
+              <p class="text-on-surface-variant text-sm">You will set up a bank mandate and OTP. Remita charges the first period and renews automatically.</p>
+            </div>
+          <?php endif; ?>
+        </div>
+
+        <button class="w-full bg-primary-container text-on-primary py-5 rounded-lg font-headline-md hover:bg-primary hover:text-on-primary transition-all flex items-center justify-center gap-3 disabled:opacity-50" type="submit" <?= count($availableMethods) === 0 ? 'disabled' : '' ?>>
           <span class="material-symbols-outlined">lock</span>
-          Continue to payment — <?= h(money_format_cents((int)$cart['subtotal_cents'], (string)$cart['currency'])) ?>
+          Continue — <?= h(money_format_cents((int)$cart['subtotal_cents'], (string)$cart['currency'])) ?>
         </button>
       </form>
     </div>
@@ -273,7 +330,7 @@ $siteName = (string)($config['site']['name'] ?? 'Site');
               </div>
               <div class="flex flex-col justify-center flex-1">
                 <h3 class="font-headline-md text-on-surface"><?= h((string)$it['title']) ?></h3>
-                <p class="font-body-md text-on-surface-variant">Qty: <?= (int)$it['qty'] ?></p>
+                <p class="font-body-md text-on-surface-variant">Qty: <?= (int)$it['qty'] ?> · <?= h(strtoupper((string)($it['purchase_type'] ?? 'one_time'))) ?></p>
                 <?php if (empty($it['purchasable'])): ?>
                   <p class="text-xs text-error mt-1">Not available for checkout</p>
                 <?php endif; ?>

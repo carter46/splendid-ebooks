@@ -13,6 +13,8 @@ require_once __DIR__ . '/../lib/cart.php';
 require_once __DIR__ . '/../lib/mailer.php';
 require_once __DIR__ . '/../lib/settings.php';
 require_once __DIR__ . '/../lib/dodo.php';
+require_once __DIR__ . '/../lib/remita.php';
+require_once __DIR__ . '/../lib/subscriptions.php';
 
 // Ensure storage dirs exist (best-effort; ignore failures on locked-down hosts)
 @mkdir($config['uploads']['storage_dir'], 0775, true);

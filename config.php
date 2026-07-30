@@ -65,6 +65,17 @@ define('COVERS_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'covers');
 define('BRANDING_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'branding');
 define('LOGS_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'logs');
 define('DODO_WEBHOOK_LOG', LOGS_DIR . DIRECTORY_SEPARATOR . 'dodo-webhook.log');
+define('REMITA_WEBHOOK_LOG', LOGS_DIR . DIRECTORY_SEPARATOR . 'remita.log');
+
+// Remita Direct Debit defaults (overridden by Admin → Payments / settings table)
+define('REMITA_ENV', 'demo'); // demo | live
+define('REMITA_MERCHANT_ID', '');
+define('REMITA_SERVICE_TYPE_ID', '');
+define('REMITA_API_KEY', '');
+define('REMITA_API_TOKEN', '');
+define('REMITA_WEBHOOK_SECRET', '');
+define('REMITA_CRON_KEY', '');
+define('REMITA_PII_KEY', ''); // 32+ char secret for AES; generate in admin if empty
 
 // Session configuration (safe defaults similar to Axion)
 ini_set('session.cookie_httponly', '1');
@@ -116,6 +127,7 @@ $GLOBALS['config'] = [
         'max_upload_mb' => 200,
     ],
     'dodo' => [
+        'enabled' => true,
         'api_key' => DODO_API_KEY,
         'env' => DODO_ENV,
         'webhook_secret' => DODO_WEBHOOK_SECRET,
@@ -124,6 +136,23 @@ $GLOBALS['config'] = [
             ? 'https://live.dodopayments.com'
             : 'https://test.dodopayments.com',
         'webhook_log' => DODO_WEBHOOK_LOG,
+    ],
+    'remita' => [
+        'enabled' => false,
+        'env' => REMITA_ENV,
+        'merchant_id' => REMITA_MERCHANT_ID,
+        'service_type_id' => REMITA_SERVICE_TYPE_ID,
+        'api_key' => REMITA_API_KEY,
+        'api_token' => REMITA_API_TOKEN,
+        'webhook_secret' => REMITA_WEBHOOK_SECRET,
+        'cron_key' => REMITA_CRON_KEY,
+        'pii_key' => REMITA_PII_KEY,
+        'debit_include_account' => true,
+        'webhook_wait_minutes' => 20,
+        'webhook_log' => REMITA_WEBHOOK_LOG,
+        'api_base' => (REMITA_ENV === 'live')
+            ? 'https://login.remita.net'
+            : 'https://remitademo.net',
     ],
 ];
 

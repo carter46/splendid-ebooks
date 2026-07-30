@@ -151,10 +151,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['form_action'] ?? '
     $currency = strtoupper(trim((string)($_POST['currency'] ?? 'USD')));
     $coverUrl = trim((string)($_POST['cover_url'] ?? ''));
     $active = isset($_POST['active']) ? 1 : 0;
+    $purchaseType = strtolower(trim((string)($_POST['purchase_type'] ?? 'one_time')));
+    if (!in_array($purchaseType, ['one_time', 'subscription', 'both'], true)) {
+        $purchaseType = 'one_time';
+    }
+    $intervalDays = (int)($_POST['subscription_interval_days'] ?? 0);
+    $subPrice = trim((string)($_POST['subscription_price'] ?? ''));
+    $subPriceKobo = $subPrice !== '' ? (int)round(((float)$subPrice) * 100) : null;
+    $mandateDays = max(1, (int)($_POST['mandate_duration_days'] ?? 365));
+    if (in_array($purchaseType, ['subscription', 'both'], true) && $intervalDays < 1) {
+        $error = 'Subscription / BOTH products require renewal interval (days) ≥ 1.';
+    }
 
-    if ($title === '') {
+    if ($title === '' && $error === '') {
         $error = 'Title is required.';
-    } else {
+    } elseif ($error === '') {
         $priceCents = (int)round(((float)$price) * 100);
         $slug = slugify($title);
 
@@ -199,9 +210,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['form_action'] ?? '
                 if ($coverPath === null && $existingCover !== '') $coverPath = $existingCover;
             }
 
-            $stmt = $pdo->prepare("UPDATE ebooks SET title = ?, description = ?, price_cents = ?, currency = ?, cover_url = ?, cover_path = ?, file_path = ?, active = ?, dodo_product_id = ?, dodo_entitlement_id = ? WHERE id = ?");
+            $stmt = $pdo->prepare("UPDATE ebooks SET title = ?, description = ?, price_cents = ?, currency = ?, cover_url = ?, cover_path = ?, file_path = ?, active = ?, purchase_type = ?, subscription_interval_days = ?, subscription_price_kobo = ?, mandate_duration_days = ?, dodo_product_id = ?, dodo_entitlement_id = ? WHERE id = ?");
             $stmt->execute([
                 $title, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
+                $purchaseType,
+                $intervalDays > 0 ? $intervalDays : null,
+                $subPriceKobo,
+                $mandateDays,
                 $dodoProductId !== '' ? $dodoProductId : null,
                 $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
                 $ebookId,
@@ -221,9 +236,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['form_action'] ?? '
             }
             $slug = $slugTry;
 
-            $stmt = $pdo->prepare("INSERT INTO ebooks (title, slug, description, price_cents, currency, cover_url, cover_path, file_path, active, dodo_product_id, dodo_entitlement_id, dodo_sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_synced')");
+            $stmt = $pdo->prepare("INSERT INTO ebooks (title, slug, description, price_cents, currency, cover_url, cover_path, file_path, active, purchase_type, subscription_interval_days, subscription_price_kobo, mandate_duration_days, dodo_product_id, dodo_entitlement_id, dodo_sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_synced')");
             $stmt->execute([
                 $title, $slug, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
+                $purchaseType,
+                $intervalDays > 0 ? $intervalDays : null,
+                $subPriceKobo,
+                $mandateDays,
                 $dodoProductId !== '' ? $dodoProductId : null,
                 $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
             ]);
@@ -320,6 +339,30 @@ ob_start();
           <label for="active" class="text-sm text-gray-700">Active</label>
         </div>
 
+        <div class="border-t border-gray-200 pt-4 mt-2 space-y-3">
+          <div class="text-xs font-bold tracking-widest text-gray-600">PURCHASE TYPE</div>
+          <?php $pt = (string)($edit['purchase_type'] ?? 'one_time'); ?>
+          <select name="purchase_type" class="w-full h-11 rounded border-gray-300 text-sm">
+            <option value="one_time" <?= $pt === 'one_time' ? 'selected' : '' ?>>ONE_TIME (Dodo only)</option>
+            <option value="subscription" <?= $pt === 'subscription' ? 'selected' : '' ?>>SUBSCRIPTION (Remita DD only)</option>
+            <option value="both" <?= $pt === 'both' ? 'selected' : '' ?>>BOTH (customer chooses)</option>
+          </select>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold tracking-widest text-gray-600 mb-1">RENEWAL DAYS</label>
+              <input name="subscription_interval_days" type="number" min="0" value="<?= h((string)($edit['subscription_interval_days'] ?? '')) ?>" class="w-full h-11 rounded border-gray-300 text-sm" placeholder="e.g. 30"/>
+            </div>
+            <div>
+              <label class="block text-xs font-bold tracking-widest text-gray-600 mb-1">MANDATE DURATION DAYS</label>
+              <input name="mandate_duration_days" type="number" min="1" value="<?= h((string)($edit['mandate_duration_days'] ?? '365')) ?>" class="w-full h-11 rounded border-gray-300 text-sm"/>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold tracking-widest text-gray-600 mb-1">SUBSCRIPTION PRICE (NGN, optional)</label>
+            <input name="subscription_price" value="<?= h($edit && isset($edit['subscription_price_kobo']) && $edit['subscription_price_kobo'] !== null ? number_format(((int)$edit['subscription_price_kobo'])/100, 2, '.', '') : '') ?>" class="w-full h-11 rounded border-gray-300 text-sm" placeholder="Blank = use catalog price"/>
+          </div>
+        </div>
+
         <div class="border-t border-gray-200 pt-4 mt-2">
           <div class="text-xs font-bold tracking-widest text-gray-600 mb-2">DODO PAYMENTS</div>
           <?php
@@ -380,6 +423,7 @@ ob_start();
               <th class="text-left p-3">Cover</th>
               <th class="text-left p-3">Title</th>
               <th class="text-left p-3">Price</th>
+              <th class="text-left p-3">Type</th>
               <th class="text-left p-3">Dodo</th>
               <th class="text-left p-3">Active</th>
               <th class="text-left p-3">Actions</th>
@@ -408,6 +452,7 @@ ob_start();
                   <div class="text-xs text-gray-500"><?= h((string)$e['slug']) ?></div>
                 </td>
                 <td class="p-3"><?= h(money_format_cents((int)$e['price_cents'], (string)$e['currency'])) ?></td>
+                <td class="p-3 text-xs font-semibold uppercase"><?= h((string)($e['purchase_type'] ?? 'one_time')) ?></td>
                 <td class="p-3">
                   <div class="text-xs font-semibold"><?= h((string)($e['dodo_sync_status'] ?? 'not_synced')) ?></div>
                   <?php if (!empty($e['dodo_product_id'])): ?>

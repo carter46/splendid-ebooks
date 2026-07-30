@@ -33,7 +33,8 @@ require __DIR__ . '/includes/header.php';
         <p class="mb-4">Depending on how you interact with us, categories may include:</p>
         <ul class="list-disc list-inside space-y-2">
           <li><strong class="text-on-surface">Identity &amp; contact:</strong> name; email address; phone number when you voluntarily provide it; country or timezone if inferred from communication.</li>
-          <li><strong class="text-on-surface">Order &amp; transaction data:</strong> items purchased, quantities, prices, currencies, timestamps, payment status references, and identifiers from our payment processor (Dodo Payments) required to correlate orders and deliver digital products.</li>
+          <li><strong class="text-on-surface">Order &amp; transaction data:</strong> items purchased, quantities, prices, currencies, timestamps, payment status references, and identifiers from our payment processors (Dodo Payments for one-time purchases; Remita for Direct Debit subscriptions) required to correlate orders/subscriptions and deliver digital products.</li>
+          <li><strong class="text-on-surface">Bank details for Remita mandates:</strong> when you subscribe via Remita, we collect account name, account number, and bank code to set up the Direct Debit mandate. Account numbers are stored masked for display and encrypted at rest when needed for renewals; we do not log full account numbers in application logs.</li>
           <li><strong class="text-on-surface">Communications:</strong> messages submitted through forms, replies, attachments you send, troubleshooting notes maintained by staff.</li>
           <li><strong class="text-on-surface">Technical &amp; usage data:</strong> IP address, browser type/version, approximate device/OS, referrer URL, timestamps, coarse geolocation inferred from IP, pages viewed or actions taken (analytics if enabled), session identifiers needed for carts or authenticated admin areas.</li>
           <li><strong class="text-on-surface">Cookies &amp; similar technologies:</strong> small files or storage keys that keep sessions coherent, remember preferences, or measure aggregated traffic (details in Section 6).</li>
@@ -76,7 +77,8 @@ require __DIR__ . '/includes/header.php';
         <ul class="list-disc list-inside space-y-2">
           <li>Hosting/CDN/infrastructure vendors storing site files.</li>
           <li>Email delivery providers for transactional notices (orders, confirmations, receipts).</li>
-          <li>Dodo Payments for payment processing and digital product delivery (hosted checkout, download links, customer portal).</li>
+          <li>Dodo Payments for one-time payment processing and digital product delivery (hosted checkout, download links, customer portal).</li>
+          <li>Remita for Direct Debit mandate setup, OTP validation, recurring debits, and related webhook notifications when you choose Subscribe.</li>
         </ul>
         <p>Each processor is expected to obey confidentiality commitments and comply with GDPR-style or equivalent safeguards where transfers cross borders (see Section 8).</p>
       </div>

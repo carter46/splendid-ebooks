@@ -30,7 +30,9 @@ $siteName = (string)($config['site']['name'] ?? 'Site');
       <nav class="bg-white border border-gray-200 rounded-xl p-4 space-y-2">
         <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/index.php">Dashboard</a>
         <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/ebooks.php">eBooks</a>
+        <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/subscriptions.php">Subscriptions</a>
         <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/orders.php">Orders</a>
+        <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/payments.php">Payments</a>
         <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/dodo_status.php">Dodo status</a>
         <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/settings.php">Site settings</a>
         <a class="block px-3 py-2 rounded hover:bg-gray-50" href="/admin/email_test.php">Email test</a>

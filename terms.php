@@ -71,12 +71,13 @@ require __DIR__ . '/includes/header.php';
       </div>
 
       <div>
-        <h2 class="font-headline-md text-headline-md text-on-surface mb-4">8. Payment — Dodo Payments</h2>
+        <h2 class="font-headline-md text-headline-md text-on-surface mb-4">8. Payment — Dodo (pay once) and Remita (subscribe)</h2>
         <ul class="list-disc list-inside space-y-2">
-          <li>Checkout is completed through our secure hosted payment provider, <strong class="text-on-surface">Dodo Payments</strong>, which may offer card, wallet, and other methods depending on your region.</li>
-          <li>Digital products are delivered through Dodo’s digital product delivery system after payment succeeds.</li>
-          <li>Orders remain pending until payment is confirmed; access is released when payment is verified by the processor.</li>
-          <li>Refunds, where applicable, may revoke digital access through the same delivery system.</li>
+          <li><strong class="text-on-surface">Pay once:</strong> one-time checkout via <strong class="text-on-surface">Dodo Payments</strong> (card, wallet, and other methods depending on your region). Digital files are delivered through Dodo’s digital product delivery after payment succeeds. This path does not create a Remita mandate.</li>
+          <li><strong class="text-on-surface">Subscribe:</strong> when offered on a title, recurring access is billed only via <strong class="text-on-surface">Remita Direct Debit</strong> (bank mandate, OTP authorisation, then recurring debits on the interval shown). Access unlocks when Remita confirms each debit. This path does not use Dodo as an installment.</li>
+          <li>Product listings and checkout determine which methods are available. The two gateways are separate products; checkout never chains Dodo payment into a Remita subscription on the same flow.</li>
+          <li>Orders and subscriptions remain pending until payment or debit is confirmed by the relevant processor; access is released only after that confirmation.</li>
+          <li>Refunds, where applicable, may revoke digital access. Cancelling a Remita subscription stops further renewals subject to Remita mandate stop processing and any already-confirmed period.</li>
         </ul>
       </div>
 

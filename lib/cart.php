@@ -68,9 +68,23 @@ function cart_details(PDO $pdo): array
     }
 
     $placeholders = implode(',', array_fill(0, count($ebookIds), '?'));
-    $stmt = $pdo->prepare("SELECT id, title, slug, price_cents, currency, cover_url, cover_path, dodo_product_id, dodo_entitlement_id, dodo_sync_status FROM ebooks WHERE active = 1 AND id IN ($placeholders)");
-    $stmt->execute($ebookIds);
-    $ebooks = $stmt->fetchAll();
+    try {
+        $stmt = $pdo->prepare("SELECT id, title, slug, price_cents, currency, cover_url, cover_path, file_path, purchase_type, subscription_interval_days, subscription_price_kobo, mandate_duration_days, dodo_product_id, dodo_entitlement_id, dodo_sync_status FROM ebooks WHERE active = 1 AND id IN ($placeholders)");
+        $stmt->execute($ebookIds);
+        $ebooks = $stmt->fetchAll();
+    } catch (Throwable $e) {
+        // Pre-migration DB without purchase_type columns
+        $stmt = $pdo->prepare("SELECT id, title, slug, price_cents, currency, cover_url, cover_path, file_path, dodo_product_id, dodo_entitlement_id, dodo_sync_status FROM ebooks WHERE active = 1 AND id IN ($placeholders)");
+        $stmt->execute($ebookIds);
+        $ebooks = $stmt->fetchAll();
+        foreach ($ebooks as &$e) {
+            $e['purchase_type'] = 'one_time';
+            $e['subscription_interval_days'] = null;
+            $e['subscription_price_kobo'] = null;
+            $e['mandate_duration_days'] = 365;
+        }
+        unset($e);
+    }
 
     $byId = [];
     foreach ($ebooks as $e) {
@@ -95,7 +109,9 @@ function cart_details(PDO $pdo): array
         $count += $qty;
         $currency = (string)($byId[$ebookId]['currency'] ?? $currency);
 
-        $purchasable = dodo_ebook_is_purchasable($byId[$ebookId]);
+        $dodoOk = ebook_allows_dodo($byId[$ebookId]) && dodo_ebook_is_purchasable($byId[$ebookId]);
+        $remitaOk = ebook_allows_remita($byId[$ebookId]) && trim((string)($byId[$ebookId]['file_path'] ?? '')) !== '';
+        $purchasable = $dodoOk || $remitaOk;
         if (!$purchasable) {
             $unpurchasable = true;
         }
@@ -109,10 +125,15 @@ function cart_details(PDO $pdo): array
             'cover_url' => (string)($byId[$ebookId]['cover_url'] ?? ''),
             'cover_path' => (string)($byId[$ebookId]['cover_path'] ?? ''),
             'cover_src' => (!empty($byId[$ebookId]['cover_path']) ? ('/cover.php?ebook=' . $ebookId) : (string)($byId[$ebookId]['cover_url'] ?? '')),
+            'file_path' => (string)($byId[$ebookId]['file_path'] ?? ''),
+            'purchase_type' => ebook_purchase_type($byId[$ebookId]),
+            'subscription_interval_days' => (int)($byId[$ebookId]['subscription_interval_days'] ?? 0),
             'dodo_product_id' => (string)($byId[$ebookId]['dodo_product_id'] ?? ''),
             'dodo_entitlement_id' => (string)($byId[$ebookId]['dodo_entitlement_id'] ?? ''),
             'dodo_sync_status' => (string)($byId[$ebookId]['dodo_sync_status'] ?? 'not_synced'),
             'purchasable' => $purchasable,
+            'dodo_ok' => $dodoOk,
+            'remita_ok' => $remitaOk,
             'qty' => $qty,
             'line_total_cents' => $line,
         ];

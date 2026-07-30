@@ -23,8 +23,18 @@ RewriteRule ^product/([a-zA-Z0-9-]+)/?$ product.php?slug=$1 [L,QSA]
 # Order page (token)
 RewriteRule ^order/([a-f0-9]{40,64})/?$ order.php?token=$1 [L,QSA]
 
+# Remita subscription flows
+RewriteRule ^subscribe/mandate/?$ subscribe_mandate.php [L,QSA]
+RewriteRule ^subscribe/otp/?$ subscribe_otp.php [L,QSA]
+RewriteRule ^subscription/([a-f0-9]{40,64})/?$ subscription.php?token=$1 [L,QSA]
+RewriteRule ^subscription-download/?$ subscription_download.php [L,QSA]
+
 # Webhooks
 RewriteRule ^api/webhooks/dodo/?$ api/webhooks/dodo.php [L]
+RewriteRule ^api/webhooks/remita/?$ api/webhooks/remita.php [L]
+
+# Cron
+RewriteRule ^cron/remita_renewals\.php$ cron/remita_renewals.php [L,QSA]
 
 # Keep endpoints reachable without .php
 RewriteRule ^download/?$ download.php [L,QSA]
