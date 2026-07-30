@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+                  "error": "#ba1a1a",
+                  "surface-container-high": "#e5e8eb",
+                  "surface-dim": "#d7dadd",
+                  "tertiary-fixed": "#d4e4f4",
+                  "outline-variant": "#c7c4d8",
+                  "surface-bright": "#f7fafd",
+                  "surface": "#f7fafd",
+                  "on-primary-fixed-variant": "#321ed2",
+                  "on-error": "#ffffff",
+                  "secondary-fixed": "#d2e4ff",
+                  "on-tertiary-fixed-variant": "#394955",
+                  "secondary": "#49607e",
+                  "tertiary-container": "#667683",
+                  "on-surface-variant": "#464555",
+                  "tertiary": "#4e5d6a",
+                  "on-surface": "#181c1e",
+                  "error-container": "#ffdad6",
+                  "on-tertiary": "#ffffff",
+                  "primary-fixed": "#e2dfff",
+                  "inverse-primary": "#c3c0ff",
+                  "secondary-fixed-dim": "#b0c8eb",
+                  "secondary-container": "#c4dcff",
+                  "primary-container": "#635bff",
+                  "surface-variant": "#e0e3e6",
+                  "on-tertiary-fixed": "#0d1d28",
+                  "on-secondary-container": "#49617f",
+                  "outline": "#777587",
+                  "surface-container-low": "#f1f4f7",
+                  "on-tertiary-container": "#fbfbff",
+                  "on-secondary-fixed-variant": "#314865",
+                  "background": "#f7fafd",
+                  "on-primary": "#ffffff",
+                  "surface-container-highest": "#e0e3e6",
+                  "on-primary-container": "#fefaff",
+                  "inverse-surface": "#2d3133",
+                  "on-background": "#181c1e",
+                  "on-error-container": "#93000a",
+                  "on-secondary-fixed": "#001c37",
+                  "surface-container": "#ebeef1",
+                  "on-secondary": "#ffffff",
+                  "surface-container-lowest": "#ffffff",
+                  "primary": "#493ee5",
+                  "inverse-on-surface": "#eef1f4",
+                  "surface-tint": "#4c42e9",
+                  "tertiary-fixed-dim": "#b8c8d8",
+                  "primary-fixed-dim": "#c3c0ff",
+                  "on-primary-fixed": "#001c37"
+          },
+          "borderRadius": {
+                  "DEFAULT": "4px",
+                  "lg": "4px",
+                  "xl": "8px",
+                  "full": "9999px"
+          },
+          "spacing": {
+                  "unit": "8px",
+                  "section-gap": "80px",
+                  "gutter": "24px",
+                  "margin-desktop": "48px",
+                  "container-max": "1280px"
+          },
+          "fontFamily": {
+                  "label-caps": ["Manrope"],
+                  "body-md": ["Manrope"],
+                  "headline-lg": ["Manrope"],
+                  "display": ["Manrope"],
+                  "headline-md": ["Manrope"],
+                  "body-lg": ["Manrope"]
+          },
+          "fontSize": {
+                  "label-caps": ["12px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                  "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                  "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                  "display": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                  "headline-md": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                  "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #f7fafd;
+      color: #181c1e;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .elevation-1 {
+      border: 1px solid rgba(173, 189, 204, 0.3);
+      background-color: #ffffff;
+    }
+    .elevation-2:hover {
+      box-shadow: 0 4px 12px rgba(10, 37, 64, 0.05);
+    }
+  </style>
+</head>
+<body class="font-body-md text-body-md overflow-x-hidden">
+<!-- Top Navigation (Shared Component Identity) -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-margin-desktop h-20 max-w-container-max mx-auto bg-surface border-b border-surface-variant">
+<div class="flex items-center gap-8">
+<span class="text-headline-md font-headline-md font-bold text-primary">Lumina Books</span>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-secondary hover:text-primary transition-colors font-body-md text-body-md" href="#">Marketplace</a>
+<a class="text-secondary hover:text-primary transition-colors font-body-md text-body-md" href="#">How It Works</a>
+<a class="text-secondary hover:text-primary transition-colors font-body-md text-body-md" href="#">Testimonials</a>
+<a class="text-secondary hover:text-primary transition-colors font-body-md text-body-md" href="#">FAQs</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="bg-primary-container text-on-primary px-6 py-2 rounded font-body-md text-body-md hover:brightness-90 transition-all">Get Started</button>
+</div>
+</header>
+<main class="pt-32 pb-section-gap min-h-screen flex flex-col items-center">
+<div class="max-w-[640px] w-full px-gutter text-center">
+<!-- Success Icon -->
+<div class="mb-8 flex justify-center">
+<div class="w-20 h-20 rounded-full bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined !text-[48px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<!-- Main Heading -->
+<h1 class="font-display text-display text-on-surface mb-4">Thank you for your purchase!</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-12">Your order has been processed successfully. Your digital library is waiting for you.</p>
+<!-- Primary Confirmation Card -->
+<div class="elevation-1 rounded-xl p-10 mb-12 flex flex-col items-center">
+<div class="mb-8 w-full max-w-[240px] aspect-[2/3] rounded-xl overflow-hidden shadow-lg border border-outline-variant/30">
+<img class="w-full h-full object-cover" data-alt="A premium, minimalist book cover design for a digital publication featuring elegant serif typography and deep blue abstract textures. The lighting is soft and professional, emphasizing the book as a high-end intellectual product. The background is a clean, neutral white that fits a sophisticated light-mode aesthetic, evoking a sense of calm and focused reading." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAB7yKASBcXRIMJLDjtyVQznXV1rbKR0FhfffhkOt42ONW4RwboO3hlqXMQ68p_IRjF3WVDiBitAB1WrrIJwML43RcyTvTBttvAydrHh7R_TeH-0kKrFbHPlsDHG-jrRiSYPuje-noUu37b8CA0ZeIJXoL4zo3e3bOymoz_aPpIN620--qsncoAunBR5z_wd4YZrV558OeeX1QcJEaRlYmBZ3r41pR1qjR6t3tvCXSHoNlTQ4GgJTprztVFO--uf5eL250PMqo7F-o"/>
+</div>
+<div class="w-full space-y-4">
+<button class="w-full bg-[#635BFF] text-white py-4 rounded font-headline-md text-body-md font-semibold hover:brightness-95 transition-all shadow-sm">
+            Download eBook
+          </button>
+<a class="block w-full py-3 text-secondary hover:bg-surface-container-low transition-colors rounded font-body-md text-body-md border border-outline-variant/30" href="#">
+            Return to Marketplace
+          </a>
+</div>
+</div>
+<!-- Support Section -->
+<section class="border-t border-surface-variant pt-8 text-center">
+<h2 class="font-label-caps text-label-caps text-secondary mb-4">ACCESS INSTRUCTIONS</h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md mx-auto">
+          We've sent a detailed receipt and a backup download link to your registered email address. 
+          If you don't see it within 5 minutes, please check your spam folder.
+        </p>
+<div class="mt-6 flex justify-center gap-2 items-center text-primary">
+<span class="material-symbols-outlined !text-[20px]">help_outline</span>
+<a class="font-body-md text-body-md font-semibold hover:underline" href="#">Need help? Contact support</a>
+</div>
+</section>
+</div>
+</main>
+<!-- Footer (Shared Component) -->
+<footer class="w-full py-section-gap px-margin-desktop flex flex-col md:flex-row justify-between items-center max-w-container-max mx-auto border-t border-surface-variant bg-surface-container-lowest">
+<div class="mb-8 md:mb-0">
+<span class="text-headline-sm font-headline-sm font-bold text-on-surface">Lumina Books</span>
+<p class="mt-2 text-on-surface-variant font-body-md text-body-md">© 2024 Lumina Publishing. All rights reserved.</p>
+</div>
+<nav class="flex flex-wrap justify-center gap-8">
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps" href="#">Terms &amp; Conditions</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps" href="#">Privacy Policy</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps" href="#">FAQ</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-caps text-label-caps" href="#">Contact Support</a>
+</nav>
+</footer>
+</body></html>

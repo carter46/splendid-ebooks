@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Lumina Books | Marketplace</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "error": "#ba1a1a",
+                      "surface-container-high": "#e5e8eb",
+                      "surface-dim": "#d7dadd",
+                      "tertiary-fixed": "#d4e4f4",
+                      "outline-variant": "#c7c4d8",
+                      "surface-bright": "#f7fafd",
+                      "surface": "#f7fafd",
+                      "on-primary-fixed-variant": "#321ed2",
+                      "on-error": "#ffffff",
+                      "secondary-fixed": "#d2e4ff",
+                      "on-tertiary-fixed-variant": "#394955",
+                      "secondary": "#49607e",
+                      "tertiary-container": "#667683",
+                      "on-surface-variant": "#464555",
+                      "tertiary": "#4e5d6a",
+                      "on-surface": "#181c1e",
+                      "error-container": "#ffdad6",
+                      "on-tertiary": "#ffffff",
+                      "primary-fixed": "#e2dfff",
+                      "inverse-primary": "#c3c0ff",
+                      "secondary-fixed-dim": "#b0c8eb",
+                      "secondary-container": "#c4dcff",
+                      "primary-container": "#635bff",
+                      "surface-variant": "#e0e3e6",
+                      "on-tertiary-fixed": "#0d1d28",
+                      "on-secondary-container": "#49617f",
+                      "outline": "#777587",
+                      "surface-container-low": "#f1f4f7",
+                      "on-tertiary-container": "#fbfbff",
+                      "on-secondary-fixed-variant": "#314865",
+                      "background": "#f7fafd",
+                      "on-primary": "#ffffff",
+                      "surface-container-highest": "#e0e3e6",
+                      "on-primary-container": "#fefaff",
+                      "inverse-surface": "#2d3133",
+                      "on-background": "#181c1e",
+                      "on-error-container": "#93000a",
+                      "on-secondary-fixed": "#001c37",
+                      "surface-container": "#ebeef1",
+                      "on-secondary": "#ffffff",
+                      "surface-container-lowest": "#ffffff",
+                      "primary": "#493ee5",
+                      "inverse-on-surface": "#eef1f4",
+                      "surface-tint": "#4c42e9",
+                      "tertiary-fixed-dim": "#b8c8d8",
+                      "primary-fixed-dim": "#c3c0ff",
+                      "on-primary-fixed": "#0f0069",
+                      // Custom Accent Colors for Energy
+                      "accent-sage": "#e8efeb",
+                      "accent-clay": "#f4ece6",
+                      "accent-slate": "#e9ebf0"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "unit": "8px",
+                      "section-gap": "80px",
+                      "gutter": "24px",
+                      "margin-desktop": "48px",
+                      "container-max": "1280px"
+              },
+              "fontFamily": {
+                      "label-caps": ["Manrope"],
+                      "body-md": ["Manrope"],
+                      "headline-lg": ["Manrope"],
+                      "display": ["Manrope"],
+                      "headline-md": ["Manrope"],
+                      "body-lg": ["Manrope"]
+              },
+              "fontSize": {
+                      "label-caps": ["12px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                      "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                      "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "display": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "headline-md": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                      "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        .book-card-shadow { box-shadow: 0 4px 12px rgba(10, 37, 64, 0.05); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .book-card-shadow:hover { box-shadow: 0 24px 48px rgba(10, 37, 64, 0.12); transform: translateY(-8px); }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
+        
+        /* Reveal Animations */
+        @keyframes slideFadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .reveal {
+            animation: slideFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+        .reveal-delay-1 { animation-delay: 0.1s; }
+        .reveal-delay-2 { animation-delay: 0.2s; }
+        .reveal-delay-3 { animation-delay: 0.3s; }
+    </style>
+<script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const observerOptions = {
+                threshold: 0.1
+            };
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('reveal');
+                    }
+                });
+            }, observerOptions);
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+        });
+    </script>
+</head>
+<body class="bg-background text-on-background selection:bg-primary-fixed selection:text-on-primary-fixed overflow-x-hidden">
+<!-- TopNavBar -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-margin-desktop h-20 max-w-container-max mx-auto bg-surface/80 backdrop-blur-md border-b border-surface-variant transition-all duration-300">
+<div class="flex items-center gap-12">
+<span class="text-headline-md font-headline-md font-bold text-primary">Lumina Books</span>
+<nav class="hidden md:flex items-center gap-8">
+<a class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary transition-all duration-300" href="#">Marketplace</a>
+<a class="font-body-md text-body-md text-secondary hover:text-primary transition-all duration-300" href="#">How It Works</a>
+<a class="font-body-md text-body-md text-secondary hover:text-primary transition-all duration-300" href="#">Testimonials</a>
+<a class="font-body-md text-body-md text-secondary hover:text-primary transition-all duration-300" href="#">FAQs</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="bg-primary text-on-primary px-6 py-2 rounded-lg font-label-caps text-label-caps hover:brightness-110 active:scale-95 transition-all duration-300 shadow-lg shadow-primary/20">Get Started</button>
+</div>
+</header>
+<main class="mt-20">
+<!-- Hero Section -->
+<section class="relative overflow-hidden pt-24 pb-section-gap px-margin-desktop max-w-container-max mx-auto animate-on-scroll">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter items-center">
+<div class="md:col-span-6 z-10">
+<h1 class="font-display text-display text-on-surface mb-6">Illuminate Your Mind with Precision Curated Knowledge.</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-10 max-w-xl leading-relaxed">Lumina Books offers a meticulously selected marketplace of premium eBooks for engineers, designers, and deep thinkers who value clarity and rigor.</p>
+<div class="flex gap-4">
+<button class="bg-primary text-on-primary px-8 py-4 rounded-lg font-label-caps text-label-caps hover:brightness-110 active:scale-95 transition-all duration-300 shadow-xl shadow-primary/25">Browse eBooks</button>
+<button class="bg-transparent border border-outline text-on-surface px-8 py-4 rounded-lg font-label-caps text-label-caps hover:bg-surface-container-low active:scale-95 transition-all duration-300">Learn More</button>
+</div>
+</div>
+<div class="md:col-span-6 mt-12 md:mt-0 relative flex justify-center">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-2xl transition-transform duration-700 hover:scale-[1.02]">
+<img class="w-full h-full object-cover" data-alt="A sophisticated tablet on a gray background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuArQnIim3I7cSLOmgFUseWAlNQNuQGCJaSgiqATv-odjXHCfUbshvllyyglERl5WowDxbfon7NZvzLk0H21_EIDbBvMqkP7lqpAfe66xr850NdQ998JPj7JLLCHWY5lFatTpIm8_28W49vi4SAw1D1HuXSAvR-IeM7qbdIE0OtAM6ghwtOQkSpKjF7_Ev7WbuzFcSZPuh4KDUvW8Ob5M4wbAlUrk6BbOUFmKTk03ENS_TBikzzi3g0WK6CYSkq2B9LcaT3-mjgN1k0"/>
+</div>
+</div>
+</div>
+</section>
+<!-- eBook Marketplace -->
+<section class="py-section-gap px-margin-desktop max-w-container-max mx-auto">
+<div class="flex flex-col items-center mb-16 text-center animate-on-scroll">
+<span class="font-label-caps text-label-caps text-primary mb-2 uppercase tracking-widest">Marketplace</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Premium Collections</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Book Card 1 - Sage Accent -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 book-card-shadow animate-on-scroll reveal-delay-1 border border-transparent hover:border-accent-sage">
+<div class="aspect-[2/3] rounded-lg overflow-hidden mb-6 bg-accent-sage p-2 transition-colors duration-300 group-hover:bg-accent-sage/60">
+<img class="w-full h-full object-cover rounded-md group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Systems Architecture cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1jw9I_ayvfxKh6iO2dzWCKEKSBiIDqgZzYLDJgrr5mfUmZaHHFKo07JV_82yM5NLd5x0Geuo7nfR5asr1rmfWB2NJlH9W7TW2_HabofW572_JFUQNrsCzX42JMjuRw2MugfGWB3ODXPukB2FvXi6vCUvxfRz1WpkHBJht1HRaT4ptGgxgzIyf0xN6km4sHzi8rAWhKCPtnKzTMyKKNyJ8Y0gZCPJ8SwbxMgZaiXHq7Tk3RMn0vLHv2VKHp7CtOF4mXo1cq6AbdnE"/>
+</div>
+<div class="px-2">
+<span class="bg-accent-sage text-on-secondary-fixed-variant px-3 py-1 rounded-full text-[10px] font-label-caps uppercase mb-3 inline-block">Architecture</span>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Systems Architecture</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 line-clamp-2">Master the art of building scalable, resilient digital infrastructures from the ground up.</p>
+<div class="flex items-center justify-between mt-auto">
+<span class="font-headline-md text-headline-md text-primary">$49.00</span>
+<button class="bg-primary-container text-on-primary-container px-6 py-2 rounded-lg font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-all duration-300 active:scale-95">Buy Now</button>
+</div>
+</div>
+</div>
+<!-- Book Card 2 - Clay Accent -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 book-card-shadow animate-on-scroll reveal-delay-2 border border-transparent hover:border-accent-clay">
+<div class="aspect-[2/3] rounded-lg overflow-hidden mb-6 bg-accent-clay p-2 transition-colors duration-300 group-hover:bg-accent-clay/60">
+<img class="w-full h-full object-cover rounded-md group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="The Minimalist Mind cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuALv4xITCuUwmnJDMFKMlikaIPGcZnO_tFGbuCJ2ZWQQQFR_5SO0WiY1vWK2Cx3xi_vOiRF515kfOdyUcjJx0jjhV1tuxJwhpa_BPM29af-whej7f0dNHqvTlVuYgAihEiRQYOMg7AmvUdZsu7M0B7QdU0FQro9PUgzvrHadd1WZBXLCK9fYC29_rnhu7KQF6jJiBmd_7CbHXA_jGHf0Cb-XLaCm6_Lgo4yGrwTn3K8kMh7ZhZ_Fh8ZJ_uSZTwzA8zvj37aRd4dflI"/>
+</div>
+<div class="px-2">
+<span class="bg-accent-clay text-on-secondary-fixed-variant px-3 py-1 rounded-full text-[10px] font-label-caps uppercase mb-3 inline-block">Design</span>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">The Minimalist Mind</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 line-clamp-2">Discover how simplicity can become a competitive advantage in modern product development.</p>
+<div class="flex items-center justify-between mt-auto">
+<span class="font-headline-md text-headline-md text-primary">$35.00</span>
+<button class="bg-primary-container text-on-primary-container px-6 py-2 rounded-lg font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-all duration-300 active:scale-95">Buy Now</button>
+</div>
+</div>
+</div>
+<!-- Book Card 3 - Slate Accent -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 book-card-shadow animate-on-scroll reveal-delay-3 border border-transparent hover:border-accent-slate">
+<div class="aspect-[2/3] rounded-lg overflow-hidden mb-6 bg-accent-slate p-2 transition-colors duration-300 group-hover:bg-accent-slate/60">
+<img class="w-full h-full object-cover rounded-md group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Computational Fluidity cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBOT49SkhuK6DMEYovgwGv-P1ExGkwrvXJ1fQH-8lILJixXM9hz14sbdpAlMcWETZrS9t7yWeYEefn8iExsIzo20v-VZSwKqrZ3K8SKYX5yJeQtl2_zJfB-59jfbj8i1FoEl8FYVank7zYX3c8mBKbJZJoMKS9_b35j3IEXeVCyr1CBuw9uw1gMsrhi7CFk2y8TBqF293AiLUfKMfau95pS6bXOWwcAz78JDhaG9S43j0b0sgr6h2ULLHHXOvxvFQQ5vbuUqvifCqc"/>
+</div>
+<div class="px-2">
+<span class="bg-accent-slate text-on-secondary-fixed-variant px-3 py-1 rounded-full text-[10px] font-label-caps uppercase mb-3 inline-block">Engineering</span>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Computational Fluidity</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 line-clamp-2">A deep dive into advanced algorithms and their application in real-time processing.</p>
+<div class="flex items-center justify-between mt-auto">
+<span class="font-headline-md text-headline-md text-primary">$54.00</span>
+<button class="bg-primary-container text-on-primary-container px-6 py-2 rounded-lg font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-all duration-300 active:scale-95">Buy Now</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- How It Works -->
+<section class="py-section-gap bg-surface-container-low px-margin-desktop">
+<div class="max-w-container-max mx-auto">
+<div class="flex flex-col items-center mb-16 text-center animate-on-scroll">
+<span class="font-label-caps text-label-caps text-primary mb-2 uppercase tracking-widest">Process</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Effortless Acquisition</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-12 relative">
+<!-- Step 1 -->
+<div class="flex flex-col items-center text-center animate-on-scroll reveal-delay-1 group">
+<div class="w-20 h-20 rounded-2xl border border-outline/20 flex items-center justify-center mb-6 bg-surface-container-lowest shadow-sm group-hover:shadow-md group-hover:border-primary/30 transition-all duration-500 transform group-hover:scale-110">
+<span class="material-symbols-outlined text-primary text-4xl">menu_book</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Browse &amp; Select</h3>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xs">Explore our curated library of high-impact technical and philosophical literature.</p>
+</div>
+<!-- Step 2 -->
+<div class="flex flex-col items-center text-center animate-on-scroll reveal-delay-2 group">
+<div class="w-20 h-20 rounded-2xl border border-outline/20 flex items-center justify-center mb-6 bg-surface-container-lowest shadow-sm group-hover:shadow-md group-hover:border-primary/30 transition-all duration-500 transform group-hover:scale-110">
+<span class="material-symbols-outlined text-primary text-4xl">payments</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Secure Purchase</h3>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xs">Complete your acquisition through our encrypted, distraction-free checkout system.</p>
+</div>
+<!-- Step 3 -->
+<div class="flex flex-col items-center text-center animate-on-scroll reveal-delay-3 group">
+<div class="w-20 h-20 rounded-2xl border border-outline/20 flex items-center justify-center mb-6 bg-surface-container-lowest shadow-sm group-hover:shadow-md group-hover:border-primary/30 transition-all duration-500 transform group-hover:scale-110">
+<span class="material-symbols-outlined text-primary text-4xl">auto_stories</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-3">Instant Focus</h3>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xs">Gain immediate access to your digital library on any device, optimized for deep reading.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Testimonials -->
+<section class="py-section-gap px-margin-desktop max-w-container-max mx-auto">
+<div class="flex flex-col items-center mb-16 animate-on-scroll">
+<span class="font-label-caps text-label-caps text-primary mb-2 uppercase tracking-widest">Voices</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Trusted by Innovators</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<div class="bg-surface-container-lowest p-10 rounded-xl border border-outline-variant/30 animate-on-scroll reveal-delay-1 hover:border-primary/20 transition-all duration-500">
+<p class="font-body-lg text-body-lg text-on-surface mb-8 italic leading-relaxed">"Lumina Books has completely changed how I source my technical reading. The quality of the selection is unparalleled in the digital space."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full overflow-hidden bg-surface-container ring-2 ring-primary/10">
+<img data-alt="Julian Vance portrait" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDI4ovJ8NPUdqqmSJCKy4Jqvvp36kW2M5Yhr6o1ZjnsDhlB3GHxiA9o3PXe2xBUA_bYAhNnMYLGRh90pfetnbsW1cCIMvXMzl4Qdm1SllqPRQmZ2biPWe0HQM3nEe99q7ESCEhA5nef12yP8ikuC4R15ny0C0NEn53iyXGCE8-xFI0hYZHEqOcP_ADFKLcEFonSVyGoxZVr8mD17kfu-qNxnZcL0pPPgHg7Kg4KxpHrzCAgeKWJHpTPD6W3p7ZGGeLw8S-Ucz8ZES8"/>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface">Julian Vance</p>
+<p class="font-body-md text-[13px] text-on-surface-variant uppercase tracking-tighter">Chief Architect, CoreLogic</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-10 rounded-xl border border-outline-variant/30 animate-on-scroll reveal-delay-2 hover:border-primary/20 transition-all duration-500">
+<p class="font-body-lg text-body-lg text-on-surface mb-8 italic leading-relaxed">"The reading experience is as clean as the UI. No distractions, just pure knowledge presented with extreme typographic precision."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full overflow-hidden bg-surface-container ring-2 ring-primary/10">
+<img data-alt="Elena Soros portrait" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZ9TtU1v6ap_tPsWMdN9mv2CGXr7vOWEk1pCoZQUFJbRBfnXvsJbVburzxVGmdhCjsXCXWUL1qIzt7FGjowlw6wnzHozQROBaf0IcLqAvx_DJKa8CmN9VoG6Wa4nhrVW4CVcAcJhknQRPfPrS-v2EvfOzdAhB4c6nwiN_tigoWSXN6zekpwZm23wgq0qpRQSFiWI3pWT-gAhtDPVAyTOdnzAhD012ULksi3dhSqnb5u-WKhl_Xz5G6HCp9jBNRio_98TtCFifS1GM"/>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface">Elena Soros</p>
+<p class="font-body-md text-[13px] text-on-surface-variant uppercase tracking-tighter">Sr. Product Designer, FlowState</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-section-gap px-margin-desktop bg-surface-container-lowest border-t border-surface-variant">
+<div class="max-w-container-max mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+<div class="flex flex-col gap-4">
+<span class="text-headline-sm font-headline-sm font-bold text-primary">Lumina Books</span>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xs">Curating the world's finest digital literature for the modern intellectual.</p>
+<p class="font-label-caps text-label-caps text-on-surface-variant mt-4">© 2024 Lumina Publishing. All rights reserved.</p>
+</div>
+<div class="flex flex-wrap gap-x-12 gap-y-4">
+<div class="flex flex-col gap-3">
+<a class="font-label-caps text-label-caps text-on-surface-variant hover:text-primary transition-all duration-300" href="#">Terms &amp; Conditions</a>
+<a class="font-label-caps text-label-caps text-on-surface-variant hover:text-primary transition-all duration-300" href="#">Privacy Policy</a>
+</div>
+<div class="flex flex-col gap-3">
+<a class="font-label-caps text-label-caps text-on-surface-variant hover:text-primary transition-all duration-300" href="#">FAQ</a>
+<a class="font-label-caps text-label-caps text-on-surface-variant hover:text-primary transition-all duration-300" href="#">Contact Support</a>
+</div>
+</div>
+</div>
+</footer>
+</body></html>

@@ -1,0 +1,36 @@
+RewriteEngine On
+
+# If you deploy inside a subfolder, set RewriteBase accordingly (example: /splendid/)
+# RewriteBase /
+
+# Do not rewrite existing files or directories
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Home
+RewriteRule ^$ index.php [L]
+
+# Public pages
+RewriteRule ^checkout/?$ checkout.php [L]
+RewriteRule ^contact/?$ contact.php [L]
+RewriteRule ^privacy/?$ privacy.php [L]
+RewriteRule ^terms/?$ terms.php [L]
+
+# Product page
+RewriteRule ^product/([a-zA-Z0-9-]+)/?$ product.php?slug=$1 [L,QSA]
+
+# Order page (token)
+RewriteRule ^order/([a-f0-9]{40,64})/?$ order.php?token=$1 [L,QSA]
+
+# Webhooks
+RewriteRule ^api/webhooks/dodo/?$ api/webhooks/dodo.php [L]
+
+# Keep endpoints reachable without .php
+RewriteRule ^download/?$ download.php [L,QSA]
+RewriteRule ^cover/?$ cover.php [L,QSA]
+
+# Admin (file-based)
+RewriteRule ^admin/?$ admin/login.php [L]
+RewriteRule ^admin/(.*)$ admin/$1 [L]
+
