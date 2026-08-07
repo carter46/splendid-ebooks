@@ -210,21 +210,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['form_action'] ?? '
                 if ($coverPath === null && $existingCover !== '') $coverPath = $existingCover;
             }
 
-            $stmt = $pdo->prepare("UPDATE ebooks SET title = ?, description = ?, price_cents = ?, currency = ?, cover_url = ?, cover_path = ?, file_path = ?, active = ?, purchase_type = ?, subscription_interval_days = ?, subscription_price_kobo = ?, mandate_duration_days = ?, dodo_product_id = ?, dodo_entitlement_id = ? WHERE id = ?");
-            $stmt->execute([
-                $title, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
-                $purchaseType,
-                $intervalDays > 0 ? $intervalDays : null,
-                $subPriceKobo,
-                $mandateDays,
-                $dodoProductId !== '' ? $dodoProductId : null,
-                $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
-                $ebookId,
-            ]);
+            try {
+                $stmt = $pdo->prepare("UPDATE ebooks SET title = ?, description = ?, price_cents = ?, currency = ?, cover_url = ?, cover_path = ?, file_path = ?, active = ?, purchase_type = ?, subscription_interval_days = ?, subscription_price_kobo = ?, mandate_duration_days = ?, dodo_product_id = ?, dodo_entitlement_id = ? WHERE id = ?");
+                $stmt->execute([
+                    $title, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
+                    $purchaseType,
+                    $intervalDays > 0 ? $intervalDays : null,
+                    $subPriceKobo,
+                    $mandateDays,
+                    $dodoProductId !== '' ? $dodoProductId : null,
+                    $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
+                    $ebookId,
+                ]);
+            } catch (Throwable $e) {
+                // Pre-migration DB without Remita columns
+                $stmt = $pdo->prepare("UPDATE ebooks SET title = ?, description = ?, price_cents = ?, currency = ?, cover_url = ?, cover_path = ?, file_path = ?, active = ?, dodo_product_id = ?, dodo_entitlement_id = ? WHERE id = ?");
+                $stmt->execute([
+                    $title, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
+                    $dodoProductId !== '' ? $dodoProductId : null,
+                    $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
+                    $ebookId,
+                ]);
+                $error = 'Saved base fields only. Run remita_subscriptions.sql so purchase_type / interval columns exist.';
+            }
             if ($dodoProductId !== '' && $dodoEntitlementId !== '') {
                 dodo_save_manual_ids($pdo, $ebookId, $dodoProductId, $dodoEntitlementId);
             }
-            $msg = 'eBook updated (saved locally). Use Sync to Dodo when ready.';
+            if ($msg === '' && $error === '') {
+                $msg = 'eBook updated (saved locally). Use Sync to Dodo when ready.';
+            } elseif ($msg === '' && str_starts_with($error, 'Saved base')) {
+                $msg = $error;
+                $error = '';
+            }
         } else {
             // Ensure slug uniqueness
             $slugTry = $slug;
@@ -236,21 +253,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['form_action'] ?? '
             }
             $slug = $slugTry;
 
-            $stmt = $pdo->prepare("INSERT INTO ebooks (title, slug, description, price_cents, currency, cover_url, cover_path, file_path, active, purchase_type, subscription_interval_days, subscription_price_kobo, mandate_duration_days, dodo_product_id, dodo_entitlement_id, dodo_sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_synced')");
-            $stmt->execute([
-                $title, $slug, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
-                $purchaseType,
-                $intervalDays > 0 ? $intervalDays : null,
-                $subPriceKobo,
-                $mandateDays,
-                $dodoProductId !== '' ? $dodoProductId : null,
-                $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
-            ]);
+            try {
+                $stmt = $pdo->prepare("INSERT INTO ebooks (title, slug, description, price_cents, currency, cover_url, cover_path, file_path, active, purchase_type, subscription_interval_days, subscription_price_kobo, mandate_duration_days, dodo_product_id, dodo_entitlement_id, dodo_sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_synced')");
+                $stmt->execute([
+                    $title, $slug, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
+                    $purchaseType,
+                    $intervalDays > 0 ? $intervalDays : null,
+                    $subPriceKobo,
+                    $mandateDays,
+                    $dodoProductId !== '' ? $dodoProductId : null,
+                    $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
+                ]);
+            } catch (Throwable $e) {
+                $stmt = $pdo->prepare("INSERT INTO ebooks (title, slug, description, price_cents, currency, cover_url, cover_path, file_path, active, dodo_product_id, dodo_entitlement_id, dodo_sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'not_synced')");
+                $stmt->execute([
+                    $title, $slug, $description, $priceCents, $currency, $coverUrl, $coverPath, $filePath, $active,
+                    $dodoProductId !== '' ? $dodoProductId : null,
+                    $dodoEntitlementId !== '' ? $dodoEntitlementId : null,
+                ]);
+                $msg = 'eBook created (base fields). Run remita_subscriptions.sql for Remita columns.';
+            }
             $newId = (int)$pdo->lastInsertId();
             if ($dodoProductId !== '' && $dodoEntitlementId !== '') {
                 dodo_save_manual_ids($pdo, $newId, $dodoProductId, $dodoEntitlementId);
             }
-            $msg = 'eBook created (saved locally). Use Sync to Dodo when ready.';
+            if ($msg === '') {
+                $msg = 'eBook created (saved locally). Use Sync to Dodo when ready.';
+            }
         }
     }
 }
@@ -263,20 +292,59 @@ if ($action === 'edit' && $id > 0) {
     $edit = $stmt->fetch();
 }
 
-$ebooks = $pdo->query("
-    SELECT
-      e.id, e.title, e.slug, e.price_cents, e.currency, e.active,
-      e.purchase_type, e.dodo_product_id, e.dodo_entitlement_id,
-      e.dodo_sync_status, e.dodo_sync_error, e.dodo_synced_at, e.created_at,
-      COALESCE(oc.linked_order_count, 0) AS linked_order_count
-    FROM ebooks e
-    LEFT JOIN (
-      SELECT ebook_id, COUNT(DISTINCT order_id) AS linked_order_count
-      FROM order_items
-      GROUP BY ebook_id
-    ) oc ON oc.ebook_id = e.id
-    ORDER BY e.created_at DESC
-")->fetchAll();
+$ebooks = [];
+$listError = '';
+try {
+    $ebooks = $pdo->query("
+        SELECT
+          e.id, e.title, e.slug, e.price_cents, e.currency, e.active,
+          e.purchase_type, e.dodo_product_id, e.dodo_entitlement_id,
+          e.dodo_sync_status, e.dodo_sync_error, e.dodo_synced_at, e.created_at,
+          COALESCE(oc.linked_order_count, 0) AS linked_order_count
+        FROM ebooks e
+        LEFT JOIN (
+          SELECT ebook_id, COUNT(DISTINCT order_id) AS linked_order_count
+          FROM order_items
+          GROUP BY ebook_id
+        ) oc ON oc.ebook_id = e.id
+        ORDER BY e.created_at DESC
+    ")->fetchAll();
+} catch (Throwable $e) {
+    // Fallback if Remita columns (purchase_type, etc.) are not migrated yet
+    try {
+        $ebooks = $pdo->query("
+            SELECT
+              e.id, e.title, e.slug, e.price_cents, e.currency, e.active,
+              e.dodo_product_id, e.dodo_entitlement_id,
+              e.dodo_sync_status, e.dodo_sync_error, e.dodo_synced_at, e.created_at,
+              COALESCE(oc.linked_order_count, 0) AS linked_order_count
+            FROM ebooks e
+            LEFT JOIN (
+              SELECT ebook_id, COUNT(DISTINCT order_id) AS linked_order_count
+              FROM order_items
+              GROUP BY ebook_id
+            ) oc ON oc.ebook_id = e.id
+            ORDER BY e.created_at DESC
+        ")->fetchAll();
+        foreach ($ebooks as &$row) {
+            $row['purchase_type'] = $row['purchase_type'] ?? 'one_time';
+        }
+        unset($row);
+        $listError = 'Remita DB columns are missing. Run database/migrations/remita_subscriptions.sql in phpMyAdmin, then reload.';
+    } catch (Throwable $e2) {
+        try {
+            $ebooks = $pdo->query('SELECT * FROM ebooks ORDER BY created_at DESC')->fetchAll();
+            foreach ($ebooks as &$row) {
+                $row['purchase_type'] = $row['purchase_type'] ?? 'one_time';
+                $row['linked_order_count'] = $row['linked_order_count'] ?? 0;
+            }
+            unset($row);
+            $listError = 'eBooks list loaded in safe mode. DB error: ' . $e2->getMessage();
+        } catch (Throwable $e3) {
+            $listError = 'Could not load eBooks: ' . $e3->getMessage();
+        }
+    }
+}
 
 ob_start();
 ?>
@@ -285,6 +353,9 @@ ob_start();
   <div class="text-sm text-gray-600">Save ebooks locally first, then use <strong>Sync to Dodo</strong> for payments and delivery. Dodo env: <strong><?= h((string)($config['dodo']['env'] ?? 'test')) ?></strong>. If you changed API key or test/live, Sync again — stale product IDs cause “product does not exist” at checkout.</div>
 </div>
 
+<?php if ($listError !== ''): ?>
+  <div class="p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 mb-4"><?= h($listError) ?></div>
+<?php endif; ?>
 <?php if ($msg !== ''): ?>
   <div class="p-3 rounded bg-green-50 border border-green-200 text-green-700 mb-4"><?= h($msg) ?></div>
 <?php endif; ?>

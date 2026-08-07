@@ -42,11 +42,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$rows = $pdo->query(
-    "SELECT s.*, e.title AS ebook_title FROM subscriptions s
-     LEFT JOIN ebooks e ON e.id = s.ebook_id
-     ORDER BY s.created_at DESC LIMIT 200"
-)->fetchAll();
+$rows = [];
+$tableMissing = false;
+try {
+    $rows = $pdo->query(
+        "SELECT s.*, e.title AS ebook_title FROM subscriptions s
+         LEFT JOIN ebooks e ON e.id = s.ebook_id
+         ORDER BY s.created_at DESC LIMIT 200"
+    )->fetchAll();
+} catch (Throwable $e) {
+    $tableMissing = true;
+    $error = 'Subscriptions table is missing. Run database/migrations/remita_subscriptions.sql in phpMyAdmin, then reload. (' . $e->getMessage() . ')';
+}
 
 ob_start();
 ?>
@@ -61,6 +68,11 @@ ob_start();
   <div class="p-3 rounded bg-red-50 border border-red-200 text-red-700 mb-4"><?= h($error) ?></div>
 <?php endif; ?>
 
+<?php if ($tableMissing): ?>
+<div class="bg-white border border-gray-200 rounded-xl p-6 text-sm text-gray-600">
+  No subscriptions data yet — finish the Remita SQL migration first.
+</div>
+<?php else: ?>
 <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
   <div class="overflow-auto">
     <table class="min-w-full text-sm">
@@ -110,6 +122,7 @@ ob_start();
     </table>
   </div>
 </div>
+<?php endif; ?>
 <?php
 $content = ob_get_clean();
 $title = 'Subscriptions';

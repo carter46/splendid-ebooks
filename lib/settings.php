@@ -20,8 +20,11 @@ function settings_apply_to_config(PDO $pdo, array &$config): void
     // One query instead of ~20 individual SELECTs on every page load
     $all = [];
     try {
-        foreach ($pdo->query('SELECT `key`, `value` FROM settings') as $row) {
-            $all[(string)$row['key']] = (string)($row['value'] ?? '');
+        $result = $pdo->query('SELECT `key`, `value` FROM settings');
+        if ($result !== false) {
+            foreach ($result as $row) {
+                $all[(string)$row['key']] = (string)($row['value'] ?? '');
+            }
         }
     } catch (Throwable $e) {
         return;
