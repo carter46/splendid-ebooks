@@ -17,45 +17,59 @@ function settings_set(PDO $pdo, string $key, ?string $value): void
 
 function settings_apply_to_config(PDO $pdo, array &$config): void
 {
-    $siteName = settings_get($pdo, 'site_name', (string)($config['site']['name'] ?? ''));
+    // One query instead of ~20 individual SELECTs on every page load
+    $all = [];
+    try {
+        foreach ($pdo->query('SELECT `key`, `value` FROM settings') as $row) {
+            $all[(string)$row['key']] = (string)($row['value'] ?? '');
+        }
+    } catch (Throwable $e) {
+        return;
+    }
+
+    $get = static function (string $key, string $default = '') use ($all): string {
+        return array_key_exists($key, $all) ? (string)$all[$key] : $default;
+    };
+
+    $siteName = $get('site_name', (string)($config['site']['name'] ?? ''));
     if ($siteName !== '') {
         $config['site']['name'] = $siteName;
     }
 
-    $config['site']['logo_path'] = settings_get($pdo, 'logo_path', '');
-    $config['site']['favicon_path'] = settings_get($pdo, 'favicon_path', '');
+    $config['site']['logo_path'] = $get('logo_path', '');
+    $config['site']['favicon_path'] = $get('favicon_path', '');
 
     // Dodo overrides (blank secret fields keep config.php defaults)
-    $dodoEnabled = settings_get($pdo, 'payments_dodo_enabled', '');
+    $dodoEnabled = $get('payments_dodo_enabled', '');
     if ($dodoEnabled !== '') {
         $config['dodo']['enabled'] = ($dodoEnabled === '1');
     }
-    $dodoEnv = settings_get($pdo, 'dodo_env', '');
+    $dodoEnv = $get('dodo_env', '');
     if ($dodoEnv !== '') {
         $config['dodo']['env'] = $dodoEnv;
         $config['dodo']['api_base'] = ($dodoEnv === 'live')
             ? 'https://live.dodopayments.com'
             : 'https://test.dodopayments.com';
     }
-    $dodoKey = settings_get($pdo, 'dodo_api_key', '');
+    $dodoKey = $get('dodo_api_key', '');
     if ($dodoKey !== '') {
         $config['dodo']['api_key'] = $dodoKey;
     }
-    $dodoWh = settings_get($pdo, 'dodo_webhook_secret', '');
+    $dodoWh = $get('dodo_webhook_secret', '');
     if ($dodoWh !== '') {
         $config['dodo']['webhook_secret'] = $dodoWh;
     }
-    $dodoReturn = settings_get($pdo, 'dodo_return_url_base', '');
+    $dodoReturn = $get('dodo_return_url_base', '');
     if ($dodoReturn !== '') {
         $config['dodo']['return_url_base'] = rtrim($dodoReturn, '/');
     }
 
     // Remita overrides
-    $remitaEnabled = settings_get($pdo, 'payments_remita_enabled', '');
+    $remitaEnabled = $get('payments_remita_enabled', '');
     if ($remitaEnabled !== '') {
         $config['remita']['enabled'] = ($remitaEnabled === '1');
     }
-    $remitaEnv = settings_get($pdo, 'remita_env', '');
+    $remitaEnv = $get('remita_env', '');
     if ($remitaEnv !== '') {
         $config['remita']['env'] = $remitaEnv;
         $config['remita']['api_base'] = ($remitaEnv === 'live')
@@ -71,16 +85,16 @@ function settings_apply_to_config(PDO $pdo, array &$config): void
         'remita_cron_key' => 'cron_key',
         'remita_pii_key' => 'pii_key',
     ] as $settingKey => $cfgKey) {
-        $val = settings_get($pdo, $settingKey, '');
+        $val = $get($settingKey, '');
         if ($val !== '') {
             $config['remita'][$cfgKey] = $val;
         }
     }
-    $includeAcct = settings_get($pdo, 'remita_debit_include_account', '');
+    $includeAcct = $get('remita_debit_include_account', '');
     if ($includeAcct !== '') {
         $config['remita']['debit_include_account'] = ($includeAcct === '1');
     }
-    $wait = settings_get($pdo, 'remita_webhook_wait_minutes', '');
+    $wait = $get('remita_webhook_wait_minutes', '');
     if ($wait !== '' && ctype_digit($wait)) {
         $config['remita']['webhook_wait_minutes'] = max(5, min(120, (int)$wait));
     }

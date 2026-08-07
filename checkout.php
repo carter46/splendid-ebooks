@@ -102,6 +102,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $errMsg = $e->getMessage();
                     if (stripos($errMsg, 'Live payments not enabled') !== false) {
                         $error = 'Checkout is temporarily unavailable while Dodo completes merchant activation.';
+                    } elseif (stripos($errMsg, 'Unauthorized') !== false) {
+                        $error = 'Dodo rejected the API key (Unauthorized). In Admin → Payments, confirm the API key matches the selected environment (test vs live).';
+                    } elseif (stripos($errMsg, 'does not exist') !== false) {
+                        $error = 'A product in your cart is missing from Dodo. Open Admin → eBooks for each title and click Sync to Dodo, then try checkout again.';
                     } else {
                         $error = 'Unable to start secure checkout. Please try again or contact support.';
                     }

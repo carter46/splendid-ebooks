@@ -264,6 +264,7 @@ function dodo_update_product_price(array $config, string $productId, array $eboo
 
 /**
  * Full sync: product + entitlement + file upload + attach.
+ * Recreates product/entitlement when stored IDs are missing from the current Dodo account/env.
  * @return array{success:bool,message:string,product_id?:string,entitlement_id?:string}
  */
 function dodo_sync_ebook(PDO $pdo, array $config, int $ebookId, bool $fileOnly = false): array
@@ -278,14 +279,43 @@ function dodo_sync_ebook(PDO $pdo, array $config, int $ebookId, bool $fileOnly =
     $productId = trim((string)($ebook['dodo_product_id'] ?? ''));
     $entitlementId = trim((string)($ebook['dodo_entitlement_id'] ?? ''));
     $manualIds = ($productId !== '' && $entitlementId !== '');
+    $recreated = false;
 
     try {
         if (!$fileOnly) {
+            // Stale IDs after switching test/live or API key — verify product exists
+            if ($productId !== '') {
+                $existing = dodo_get_product($config, $productId);
+                if ($existing === null) {
+                    dodo_log_webhook($config, 'sync: product missing in Dodo env, recreating old_id=' . $productId);
+                    $productId = '';
+                    $entitlementId = '';
+                    $manualIds = false;
+                    $recreated = true;
+                }
+            }
+
             if ($productId === '') {
                 $created = dodo_create_product($config, $ebook);
                 $productId = $created['product_id'];
+                $recreated = true;
             } else {
-                dodo_update_product_price($config, $productId, $ebook);
+                try {
+                    dodo_update_product_price($config, $productId, $ebook);
+                } catch (Throwable $e) {
+                    if (stripos($e->getMessage(), 'does not exist') !== false
+                        || stripos($e->getMessage(), 'not found') !== false
+                        || stripos($e->getMessage(), '404') !== false) {
+                        dodo_log_webhook($config, 'sync: update failed for missing product, recreating id=' . $productId);
+                        $created = dodo_create_product($config, $ebook);
+                        $productId = $created['product_id'];
+                        $entitlementId = '';
+                        $manualIds = false;
+                        $recreated = true;
+                    } else {
+                        throw $e;
+                    }
+                }
             }
 
             if ($entitlementId === '') {
@@ -296,6 +326,7 @@ function dodo_sync_ebook(PDO $pdo, array $config, int $ebookId, bool $fileOnly =
                     'Download your ebook from this order page or the email we sent after payment.'
                 );
                 $entitlementId = $createdEnt['entitlement_id'];
+                $recreated = true;
             }
         }
 
@@ -308,7 +339,29 @@ function dodo_sync_ebook(PDO $pdo, array $config, int $ebookId, bool $fileOnly =
             throw new RuntimeException('No local ebook file uploaded. Upload a file locally first, then sync.');
         }
 
-        dodo_upload_entitlement_file($config, $entitlementId, $filePath);
+        try {
+            dodo_upload_entitlement_file($config, $entitlementId, $filePath);
+        } catch (Throwable $e) {
+            // Entitlement from old Dodo account/env
+            if (stripos($e->getMessage(), 'does not exist') !== false
+                || stripos($e->getMessage(), 'not found') !== false
+                || stripos($e->getMessage(), '404') !== false
+                || stripos($e->getMessage(), 'Unauthorized') !== false) {
+                dodo_log_webhook($config, 'sync: entitlement missing, recreating old_id=' . $entitlementId);
+                $title = (string)($ebook['title'] ?? 'eBook');
+                $createdEnt = dodo_create_digital_entitlement(
+                    $config,
+                    $title . ' — Digital Files',
+                    'Download your ebook from this order page or the email we sent after payment.'
+                );
+                $entitlementId = $createdEnt['entitlement_id'];
+                $manualIds = false;
+                $recreated = true;
+                dodo_upload_entitlement_file($config, $entitlementId, $filePath);
+            } else {
+                throw $e;
+            }
+        }
 
         if (!$fileOnly) {
             dodo_attach_entitlement_to_product($config, $productId, $entitlementId);
@@ -328,9 +381,14 @@ function dodo_sync_ebook(PDO $pdo, array $config, int $ebookId, bool $fileOnly =
         );
         $upd->execute([$productId, $entitlementId, $syncStatus, $ebookId]);
 
+        $msg = $fileOnly ? 'File re-synced to Dodo.' : 'Synced to Dodo successfully.';
+        if ($recreated && !$fileOnly) {
+            $msg = 'Synced to Dodo successfully (created new product for current Dodo account/environment).';
+        }
+
         return [
             'success' => true,
-            'message' => $fileOnly ? 'File re-synced to Dodo.' : 'Synced to Dodo successfully.',
+            'message' => $msg,
             'product_id' => $productId,
             'entitlement_id' => $entitlementId,
         ];

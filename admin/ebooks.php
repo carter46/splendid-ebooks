@@ -264,9 +264,17 @@ if ($action === 'edit' && $id > 0) {
 }
 
 $ebooks = $pdo->query("
-    SELECT e.*,
-      (SELECT COUNT(DISTINCT oi.order_id) FROM order_items oi WHERE oi.ebook_id = e.id) AS linked_order_count
+    SELECT
+      e.id, e.title, e.slug, e.price_cents, e.currency, e.active,
+      e.purchase_type, e.dodo_product_id, e.dodo_entitlement_id,
+      e.dodo_sync_status, e.dodo_sync_error, e.dodo_synced_at, e.created_at,
+      COALESCE(oc.linked_order_count, 0) AS linked_order_count
     FROM ebooks e
+    LEFT JOIN (
+      SELECT ebook_id, COUNT(DISTINCT order_id) AS linked_order_count
+      FROM order_items
+      GROUP BY ebook_id
+    ) oc ON oc.ebook_id = e.id
     ORDER BY e.created_at DESC
 ")->fetchAll();
 
@@ -274,7 +282,7 @@ ob_start();
 ?>
 <div class="bg-white border border-gray-200 rounded-xl p-6 mb-6">
   <div class="text-xl font-bold mb-1">eBooks</div>
-  <div class="text-sm text-gray-600">Save ebooks locally first, then use <strong>Sync to Dodo</strong> for payments and delivery. Dodo env: <?= h((string)($config['dodo']['env'] ?? 'test')) ?>.</div>
+  <div class="text-sm text-gray-600">Save ebooks locally first, then use <strong>Sync to Dodo</strong> for payments and delivery. Dodo env: <strong><?= h((string)($config['dodo']['env'] ?? 'test')) ?></strong>. If you changed API key or test/live, Sync again — stale product IDs cause “product does not exist” at checkout.</div>
 </div>
 
 <?php if ($msg !== ''): ?>
